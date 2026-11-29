@@ -37,6 +37,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.apache.hc.core5.http.HttpEntity;
+import org.w3c.dom.DOMException;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 
 import de.crevio.fritzbox.tr064.api.beans.ActionType;
@@ -153,14 +154,13 @@ public class Action {
                 if (argumentOut.get(a)) {
                     throw new UnsupportedOperationException(a + " is not In");
                 }
-                if (parameter.getClass() != this.getTypeOfArgument(a)) {
-                    try {
-                        parameter = Class.forName(this.getTypeOfArgument(a).getTypeName()).cast(parameter);
-                    } catch (Exception e) {
-                        throw new UnsupportedOperationException(a + " has to be " + this.getTypeOfArgument(a)
-                                + ". Cast not posible: " + e.getMessage());
-                    }
-
+                if (parameter == null) {
+                    throw new UnsupportedOperationException(a + " must not be null");
+                }
+                Class<?> type = (Class<?>) this.getTypeOfArgument(a);
+                if (type != null && !type.isInstance(parameter)) {
+                    throw new UnsupportedOperationException(a + " has to be " + type
+                            + ". Cast not posible: " + parameter.getClass());
                 }
                 inArguments.remove(a);
             }
@@ -169,8 +169,7 @@ public class Action {
         if (inArguments.size() > 0) {
             throw new UnsupportedOperationException("Missing In-Arguments: " + inArguments);
         }
-        HttpEntity httpEntity = null;
-        String message = null;
+        String message;
         try {
             MessageFactory factory = MessageFactory.newInstance();
             SOAPMessage soapMsg = factory.createMessage();
@@ -188,25 +187,19 @@ public class Action {
             ByteArrayOutputStream stream = new ByteArrayOutputStream();
             soapMsg.writeTo(stream);
             message = stream.toString(StandardCharsets.UTF_8);
-        } catch (SOAPException e) {
-            e.printStackTrace();
+        } catch (SOAPException | DOMException e) {
+            throw new IOException("Could not build SOAP request for " + this.name, e);
         }
 
-        httpEntity = new StringEntity(message, StandardCharsets.UTF_8);
+        HttpEntity httpEntity = new StringEntity(message, StandardCharsets.UTF_8);
 
         return getMessage(connection.getSOAPXMLIS(serviceXML.getControlURL(),
                 serviceXML.getServiceType() + "#" + this.getName(), httpEntity));
     }
 
     private String valueToSOAPString(String name, Object value) {
-        Class<?> classOfValue = null;
-        String ret = "";
-        try {
-            classOfValue = Class.forName(this.getTypeOfArgument(name).getTypeName());
-        } catch (ClassNotFoundException | UnsupportedOperationException e) {
-            // Cant happen already checked
-            e.printStackTrace();
-        }
+        Class<?> classOfValue = (Class<?>) this.getTypeOfArgument(name);
+        String ret = String.valueOf(value);
 
         if (classOfValue == String.class) {
             ret = (String) value;
