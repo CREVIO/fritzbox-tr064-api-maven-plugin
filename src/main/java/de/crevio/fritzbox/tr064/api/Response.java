@@ -103,7 +103,7 @@ public class Response {
         int ret = -1;
 
         try {
-            ret = Integer.parseInt(data.get(argument));
+            ret = Integer.parseInt(data.get(argument).trim());
         } catch (NumberFormatException e) {
             throw new ClassCastException(argument + " " + e.getMessage());
         }

@@ -15,6 +15,7 @@ package de.crevio.fritzbox.tr064.api;
 
 import java.io.InputStream;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.xml.namespace.QName;
 import javax.xml.stream.XMLInputFactory;
@@ -23,7 +24,10 @@ import javax.xml.stream.XMLStreamReader;
 import javax.xml.stream.util.StreamReaderDelegate;
 
 import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBElement;
 import jakarta.xml.bind.JAXBException;
+import jakarta.xml.bind.UnmarshalException;
+import jakarta.xml.bind.annotation.XmlRootElement;
 
 /**
  * Reads device and service descriptions into the TR-064 beans.
@@ -41,16 +45,40 @@ final class XmlDescriptions {
     private XmlDescriptions() {
     }
 
+    private static final Map<Class<?>, JAXBContext> CONTEXTS = new ConcurrentHashMap<>();
+
+    /**
+     * @throws UnmarshalException if the document's root element does not match the root element of {@code type}
+     */
     static <T> T unmarshal(InputStream xml, Class<T> type) throws JAXBException {
         XMLInputFactory factory = XMLInputFactory.newFactory();
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
         try {
             XMLStreamReader reader = new NamespaceMappingReader(factory.createXMLStreamReader(xml));
-            return JAXBContext.newInstance(type).createUnmarshaller().unmarshal(reader, type).getValue();
+            JAXBElement<T> root = context(type).createUnmarshaller().unmarshal(reader, type);
+            QName expected = rootElementName(type);
+            if (!root.getName().equals(expected)) {
+                throw new UnmarshalException("Expected root element " + expected + " but found " + root.getName());
+            }
+            return root.getValue();
         } catch (XMLStreamException e) {
             throw new JAXBException(e);
         }
+    }
+
+    private static JAXBContext context(Class<?> type) throws JAXBException {
+        JAXBContext context = CONTEXTS.get(type);
+        if (context == null) {
+            context = JAXBContext.newInstance(type);
+            CONTEXTS.putIfAbsent(type, context);
+        }
+        return context;
+    }
+
+    private static QName rootElementName(Class<?> type) {
+        XmlRootElement root = type.getAnnotation(XmlRootElement.class);
+        return new QName(root.namespace(), root.name());
     }
 
     private static String map(String namespace) {
