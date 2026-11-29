@@ -114,6 +114,43 @@ class FritzConnectionTest {
     }
 
     @Test
+    void emptyResponseBodyThrowsIOException() {
+        wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)));
+
+        FritzConnection fc = new FritzConnection(host, port, "admin", "secret");
+
+        assertThatThrownBy(fc::init)
+                .isInstanceOf(IOException.class)
+                .hasMessage("Empty response body");
+    }
+
+    @Test
+    void authenticatesWithDigestWhenChallenged() throws IOException, JAXBException {
+        wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
+                .atPriority(1)
+                .withHeader("Authorization", matching("Digest .*username=\"admin\".*"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/xml")
+                        .withBody(loadFixture("fixtures/tr64desc.xml"))));
+        wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
+                .atPriority(2)
+                .willReturn(aResponse()
+                        .withStatus(401)
+                        .withHeader("WWW-Authenticate",
+                                "Digest realm=\"F!Box SOAP-Auth\", nonce=\"F758BE72FB999CEA\", qop=\"auth\"")));
+
+        FritzConnection fc = new FritzConnection(host, port, "admin", "secret");
+        fc.init();
+
+        assertThat(fc.getServices()).isNotEmpty();
+        wm.verify(getRequestedFor(urlEqualTo("/tr64desc.xml"))
+                .withHeader("Authorization", matching("Digest .*")));
+    }
+
+    @Test
     void executeRebootAction() throws IOException, JAXBException {
         wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
                 .willReturn(aResponse()
