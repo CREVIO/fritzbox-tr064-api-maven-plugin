@@ -143,7 +143,11 @@ public class FritzConnection {
                     throw new IOException(response.getCode() + " " + response.getReasonPhrase());
                 }
                 HttpEntity entity = response.getEntity();
-                return entity != null ? EntityUtils.toByteArray(entity) : new byte[0];
+                byte[] body = entity != null ? EntityUtils.toByteArray(entity) : new byte[0];
+                if (body.length == 0) {
+                    throw new IOException("Empty response body");
+                }
+                return body;
             });
             return new ByteArrayInputStream(content);
         }
