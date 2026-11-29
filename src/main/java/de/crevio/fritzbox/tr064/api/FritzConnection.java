@@ -37,12 +37,12 @@ import org.apache.hc.client5.http.impl.auth.BasicAuthCache;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
 import org.apache.hc.client5.http.impl.auth.BasicScheme;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.protocol.HttpClientContext;
 import org.apache.hc.core5.http.ClassicHttpRequest;
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.HttpHost;
+import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.protocol.HttpContext;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -137,18 +137,15 @@ public class FritzConnection {
     }
 
     private InputStream httpRequest(HttpHost target, ClassicHttpRequest request, HttpContext context) throws IOException {
-        byte[] content = null;
-        try (CloseableHttpClient httpClient = HttpClients.createDefault();
-             CloseableHttpResponse response = httpClient.execute(target, request, context)) {
-            if (response.getCode() != 200) {
-                throw new IOException(response.getCode() + " " + response.getReasonPhrase());
-            }
-            content = EntityUtils.toByteArray(response.getEntity());
-        }
-        if (content != null) {
+        try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
+            byte[] content = httpClient.execute(target, request, context, response -> {
+                if (response.getCode() != HttpStatus.SC_OK) {
+                    throw new IOException(response.getCode() + " " + response.getReasonPhrase());
+                }
+                HttpEntity entity = response.getEntity();
+                return entity != null ? EntityUtils.toByteArray(entity) : new byte[0];
+            });
             return new ByteArrayInputStream(content);
-        } else {
-            return new ByteArrayInputStream(new byte[0]);
         }
     }
 
