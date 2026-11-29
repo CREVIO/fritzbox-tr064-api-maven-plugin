@@ -145,9 +145,10 @@ public class Response {
 
         boolean ret = false;
 
-        if (data.get(argument).equals("1") || data.get(argument).equalsIgnoreCase("true")) {
+        String value = data.get(argument).trim();
+        if (value.equals("1") || value.equalsIgnoreCase("true")) {
             ret = true;
-        } else if (data.get(argument).equals("0") || data.get(argument).equalsIgnoreCase("false")) {
+        } else if (value.equals("0") || value.equalsIgnoreCase("false")) {
             ret = false;
         } else {
             throw new ClassCastException(argument);
@@ -168,7 +169,7 @@ public class Response {
         Date ret = null;
 
         try {
-            ret = dateFormat.parse(data.get(argument));
+            ret = dateFormat.parse(data.get(argument).trim());
         } catch (ParseException e) {
             throw new ClassCastException(argument + " " + e.getMessage());
         }
@@ -186,7 +187,7 @@ public class Response {
         UUID ret = null;
 
         try {
-            ret = UUID.fromString(data.get(argument));
+            ret = UUID.fromString(data.get(argument).trim());
         } catch (IllegalArgumentException e) {
             throw new ClassCastException(argument + " " + e.getMessage());
         }

@@ -50,12 +50,19 @@ final class XmlDescriptions {
     /**
      * @throws UnmarshalException if the document's root element does not match the root element of {@code type}
      */
-    static <T> T unmarshal(InputStream xml, Class<T> type) throws JAXBException {
+    private static final XMLInputFactory FACTORY = secureFactory();
+
+    private static XMLInputFactory secureFactory() {
         XMLInputFactory factory = XMLInputFactory.newFactory();
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        return factory;
+    }
+
+    static <T> T unmarshal(InputStream xml, Class<T> type) throws JAXBException {
+        XMLStreamReader reader = null;
         try {
-            XMLStreamReader reader = new NamespaceMappingReader(factory.createXMLStreamReader(xml));
+            reader = new NamespaceMappingReader(FACTORY.createXMLStreamReader(xml));
             JAXBElement<T> root = context(type).createUnmarshaller().unmarshal(reader, type);
             QName expected = rootElementName(type);
             if (!root.getName().equals(expected)) {
@@ -64,6 +71,18 @@ final class XmlDescriptions {
             return root.getValue();
         } catch (XMLStreamException e) {
             throw new JAXBException(e);
+        } finally {
+            close(reader);
+        }
+    }
+
+    private static void close(XMLStreamReader reader) {
+        if (reader != null) {
+            try {
+                reader.close();
+            } catch (XMLStreamException e) {
+                // the underlying stream is closed by the caller
+            }
         }
     }
 
@@ -71,7 +90,10 @@ final class XmlDescriptions {
         JAXBContext context = CONTEXTS.get(type);
         if (context == null) {
             context = JAXBContext.newInstance(type);
-            CONTEXTS.putIfAbsent(type, context);
+            JAXBContext existing = CONTEXTS.putIfAbsent(type, context);
+            if (existing != null) {
+                context = existing;
+            }
         }
         return context;
     }
