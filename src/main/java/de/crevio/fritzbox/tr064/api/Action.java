@@ -37,8 +37,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.apache.hc.core5.http.HttpEntity;
-import org.w3c.dom.DOMException;
 import org.apache.hc.core5.http.io.entity.StringEntity;
+import org.w3c.dom.DOMException;
 
 import de.crevio.fritzbox.tr064.api.beans.ActionType;
 import de.crevio.fritzbox.tr064.api.beans.ArgumentType;
@@ -72,16 +72,17 @@ public class Action {
         this.connection = connection;
         this.serviceXML = serviceXML;
         for (StateVariableType s : stateVariableList) {
+            String dataType = s.getDataType() != null ? s.getDataType() : "";
             Type type = null;
-            if (s.getDataType().equals("string")) {
+            if (dataType.equals("string")) {
                 type = String.class;
-            } else if (s.getDataType().startsWith("ui") || s.getDataType().startsWith("i")) {
+            } else if (dataType.startsWith("ui") || dataType.startsWith("i")) {
                 type = Integer.class;
-            } else if (s.getDataType().equals("boolean")) {
+            } else if (dataType.equals("boolean")) {
                 type = Boolean.class;
-            } else if (s.getDataType().equals("dateTime")) {
+            } else if (dataType.equals("dateTime")) {
                 type = Date.class;
-            } else if (s.getDataType().equals("uuid")) {
+            } else if (dataType.equals("uuid")) {
                 type = UUID.class;
             } else {
                 System.err.println("UNKNOWNE TYPE:" + s.getDataType() + " " + s.getName() + "  " + actionXML.getName());
@@ -158,9 +159,13 @@ public class Action {
                     throw new UnsupportedOperationException(a + " must not be null");
                 }
                 Class<?> type = (Class<?>) this.getTypeOfArgument(a);
+                if (type == null && !(parameter instanceof CharSequence)) {
+                    throw new UnsupportedOperationException(a + " has an unsupported data type and has to be"
+                            + " passed as text, not " + parameter.getClass().getSimpleName());
+                }
                 if (type != null && !type.isInstance(parameter)) {
-                    throw new UnsupportedOperationException(a + " has to be " + type
-                            + ". Cast not posible: " + parameter.getClass());
+                    throw new UnsupportedOperationException(a + " has to be " + type.getSimpleName()
+                            + ". Cast not possible: " + parameter.getClass().getSimpleName());
                 }
                 inArguments.remove(a);
             }
@@ -231,7 +236,7 @@ public class Action {
         try {
             response = MessageFactory.newInstance().createMessage(null, soapxmlis);
         } catch (IOException | SOAPException e) {
-            throw new IOException(e.getMessage());
+            throw new IOException(e.getMessage(), e);
         }
 
         if (response == null) {
@@ -241,7 +246,7 @@ public class Action {
         try {
             ret = new Response(response, stateToType, argumentState);
         } catch (SOAPException e) {
-            throw new IOException(e.getMessage());
+            throw new IOException(e.getMessage(), e);
         }
         return ret;
 
