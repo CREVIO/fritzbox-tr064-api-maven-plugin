@@ -163,7 +163,7 @@ public class Action {
                     throw new UnsupportedOperationException(a + " has an unsupported data type and has to be"
                             + " passed as text, not " + parameter.getClass().getSimpleName());
                 }
-                if (type != null && !type.isInstance(parameter)) {
+                if (type != null && !isAssignable(type, parameter)) {
                     throw new UnsupportedOperationException(a + " has to be " + type.getSimpleName()
                             + ". Cast not possible: " + parameter.getClass().getSimpleName());
                 }
@@ -202,6 +202,14 @@ public class Action {
                 serviceXML.getServiceType() + "#" + this.getName(), httpEntity));
     }
 
+    /**
+     * Integer data types also accept {@code Long} values, as unsigned 32-bit values ({@code ui4}) can exceed
+     * {@link Integer#MAX_VALUE}.
+     */
+    private static boolean isAssignable(Class<?> type, Object value) {
+        return type.isInstance(value) || (type == Integer.class && value instanceof Long);
+    }
+
     private String valueToSOAPString(String name, Object value) {
         Class<?> classOfValue = (Class<?>) this.getTypeOfArgument(name);
         String ret = String.valueOf(value);
@@ -209,8 +217,7 @@ public class Action {
         if (classOfValue == String.class) {
             ret = (String) value;
         } else if (classOfValue == Integer.class) {
-            int tmp = (Integer) value;
-            ret = "" + tmp;
+            ret = String.valueOf(((Number) value).longValue());
 
         } else if (classOfValue == Boolean.class) {
             boolean tmp = (Boolean) value;

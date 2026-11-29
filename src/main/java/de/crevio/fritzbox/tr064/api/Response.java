@@ -111,6 +111,30 @@ public class Response {
         return ret;
     }
 
+    /**
+     * Returns an integer value as {@code long}.
+     * <p>
+     * Use this for unsigned 32-bit values ({@code ui4}) such as byte counters, which can exceed
+     * {@link Integer#MAX_VALUE}, and for 64-bit counters the Fritz!Box declares as {@code string}
+     * (e.g. {@code NewX_AVM_DE_TotalBytesReceived64}).
+     *
+     * @throws ClassCastException if the argument is neither an integer nor a string type, or its value is not a number
+     */
+    public long getValueAsLong(String argument) throws ClassCastException, NoSuchFieldException {
+        if (!argumentState.containsKey(argument) || !data.containsKey(argument)) {
+            throw new NoSuchFieldException(argument);
+        }
+        Type type = stateToType.get(argumentState.get(argument));
+        if (type != Integer.class && type != String.class) {
+            throw new ClassCastException(argument);
+        }
+        try {
+            return Long.parseLong(data.get(argument).trim());
+        } catch (NumberFormatException e) {
+            throw new ClassCastException(argument + " " + e.getMessage());
+        }
+    }
+
     public boolean getValueAsBoolean(String argument) throws ClassCastException, NoSuchFieldException {
         if (!argumentState.containsKey(argument) || !data.containsKey(argument)) {
             throw new NoSuchFieldException(argument);
