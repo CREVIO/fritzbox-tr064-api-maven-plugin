@@ -23,6 +23,11 @@ class FritzConnectionTest {
             .options(wireMockConfig().dynamicPort())
             .build();
 
+    @RegisterExtension
+    static WireMockExtension other = WireMockExtension.newInstance()
+            .options(wireMockConfig().dynamicPort())
+            .build();
+
     private String host;
     private int port;
 
@@ -193,6 +198,78 @@ class FritzConnectionTest {
         wm.verify(getRequestedFor(urlEqualTo("/elsewhere.xml")));
         wm.verify(0, anyRequestedFor(anyUrl())
                 .withHeader("Authorization", matching(".*")));
+    }
+
+    @Test
+    void doesNotSendCredentialsToOtherPorts() {
+        other.stubFor(get(urlEqualTo("/elsewhere.xml"))
+                .willReturn(aResponse()
+                        .withStatus(401)
+                        .withHeader("WWW-Authenticate",
+                                "Digest realm=\"Elsewhere\", nonce=\"0123456789ABCDEF\", qop=\"auth\"")));
+        wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
+                .willReturn(aResponse()
+                        .withStatus(302)
+                        .withHeader("Location", "http://" + host + ":" + other.getPort() + "/elsewhere.xml")));
+
+        FritzConnection fc = new FritzConnection(host, port, "admin", "secret");
+
+        assertThatThrownBy(fc::init)
+                .isInstanceOf(IOException.class)
+                .hasMessageStartingWith("401");
+        other.verify(getRequestedFor(urlEqualTo("/elsewhere.xml")));
+        other.verify(0, anyRequestedFor(anyUrl())
+                .withHeader("Authorization", matching(".*")));
+    }
+
+    @Test
+    void refusesBasicChallenge() {
+        wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
+                .willReturn(aResponse()
+                        .withStatus(401)
+                        .withHeader("WWW-Authenticate", "Basic realm=\"F!Box SOAP-Auth\"")));
+
+        FritzConnection fc = new FritzConnection(host, port, "admin", "secret");
+
+        assertThatThrownBy(fc::init)
+                .isInstanceOf(IOException.class)
+                .hasMessageStartingWith("401");
+        wm.verify(0, anyRequestedFor(anyUrl())
+                .withHeader("Authorization", matching(".*")));
+    }
+
+    @Test
+    void authenticatesSoapActionWithDigestWhenChallenged() throws IOException, JAXBException {
+        wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/xml")
+                        .withBody(loadFixture("fixtures/tr64desc.xml"))));
+        wm.stubFor(post(urlEqualTo("/upnp/control/deviceconfig"))
+                .atPriority(1)
+                .withHeader("Authorization", matching("Digest (?=.*username=\"admin\").*"))
+                .withRequestBody(containing("Reboot"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/xml")
+                        .withBody(loadFixture("fixtures/soap-reboot-response.xml"))));
+        wm.stubFor(post(urlEqualTo("/upnp/control/deviceconfig"))
+                .atPriority(2)
+                .willReturn(aResponse()
+                        .withStatus(401)
+                        .withHeader("WWW-Authenticate",
+                                "Digest realm=\"F!Box SOAP-Auth\", nonce=\"F758BE72FB999CEA\", qop=\"auth\"")));
+
+        FritzConnection fc = new FritzConnection(host, port, "admin", "secret");
+        fc.init();
+
+        Response response = fc.getService("DeviceConfig:1").getAction("Reboot").execute();
+
+        assertThat(response).isNotNull();
+        wm.verify(1, postRequestedFor(urlEqualTo("/upnp/control/deviceconfig"))
+                .withoutHeader("Authorization"));
+        wm.verify(1, postRequestedFor(urlEqualTo("/upnp/control/deviceconfig"))
+                .withHeader("Authorization", matching("Digest .*")));
     }
 
     @Test
