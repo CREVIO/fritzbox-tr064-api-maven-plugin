@@ -226,6 +226,22 @@ class ResponseTest {
     }
 
     @Test
+    void readsValuesOfPrefixedElementsByLocalName() throws Exception {
+        String xml = "<?xml version=\"1.0\"?>"
+                + "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body>"
+                + "<u:TestResponse xmlns:u=\"urn:test\"><u:NewName>x</u:NewName></u:TestResponse>"
+                + "</s:Body></s:Envelope>";
+        SOAPMessage message = MessageFactory.newInstance()
+                .createMessage(null, new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
+        Map<String, Type> stateToType = Map.of("Name", String.class);
+        Map<String, String> argumentState = Map.of("NewName", "Name");
+
+        Response response = new Response(message, stateToType, argumentState);
+
+        assertThat(response.getValueAsString("NewName")).isEqualTo("x");
+    }
+
+    @Test
     void getValueAsString_throwsNoSuchFieldException_forUndeclaredArgument() throws Exception {
         Response response = buildResponse("<NewName>x</NewName>", new HashMap<>(), new HashMap<>());
 

@@ -247,6 +247,65 @@ class ActionExecuteTest {
     }
 
     @Test
+    void rejectsNullArgument() {
+        Map<String, Object> arguments = validArguments();
+        arguments.put("NewText", null);
+
+        assertThatThrownBy(() -> action.execute(arguments))
+                .isInstanceOf(UnsupportedOperationException.class)
+                .hasMessage("NewText must not be null");
+        wm.verify(0, postRequestedFor(anyUrl()));
+    }
+
+    @Test
+    void acceptsSubclassOfDeclaredType() throws IOException {
+        stubSoapResponse(soapResponse("<NewResult>ok</NewResult>"));
+        Map<String, Object> arguments = validArguments();
+        arguments.put("NewTimestamp", new java.sql.Timestamp(((Date) arguments.get("NewTimestamp")).getTime()));
+
+        action.execute(arguments);
+
+        wm.verify(postRequestedFor(urlEqualTo(CONTROL_URL))
+                .withRequestBody(containing("<NewTimestamp>2024-01-15T15:30:45")));
+    }
+
+    @Test
+    void sendsValuesOfUnknownDataTypesAsText() throws IOException {
+        stubSoapResponse(soapResponse("<NewResult>ok</NewResult>"));
+        Action blobAction = actionWithSingleInArgument("NewBlob", stateVariable("Blob", "bin.base64"));
+
+        blobAction.execute(Map.of("NewBlob", "AQID"));
+
+        wm.verify(postRequestedFor(urlEqualTo(CONTROL_URL))
+                .withRequestBody(containing("<NewBlob>AQID</NewBlob>")));
+    }
+
+    @Test
+    void reportsSoapBuildFailuresAsIOException() {
+        Action invalidName = actionWithSingleInArgument("1Invalid", stateVariable("Text", "string"));
+
+        assertThatThrownBy(() -> invalidName.execute(Map.of("1Invalid", "x")))
+                .isInstanceOf(IOException.class)
+                .hasMessage("Could not build SOAP request for SetOne");
+        wm.verify(0, postRequestedFor(anyUrl()));
+    }
+
+    private Action actionWithSingleInArgument(String argumentName, StateVariableType stateVariable) {
+        ArgumentListType arguments = new ArgumentListType();
+        arguments.getArgument().add(argument(argumentName, "in", stateVariable.getName()));
+        ActionType actionType = new ActionType();
+        actionType.setName("SetOne");
+        actionType.setArgumentList(arguments);
+
+        ServiceType serviceType = new ServiceType();
+        serviceType.setServiceType(SERVICE_TYPE);
+        serviceType.setControlURL(CONTROL_URL);
+
+        return new Action(actionType, List.of(stateVariable),
+                new FritzConnection("localhost", wm.getPort()), serviceType);
+    }
+
+    @Test
     void toleratesUnknownDataTypes() {
         ArgumentListType arguments = new ArgumentListType();
         arguments.getArgument().add(argument("NewBlob", "out", "Blob"));
