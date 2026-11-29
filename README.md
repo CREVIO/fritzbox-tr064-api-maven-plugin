@@ -4,9 +4,16 @@ Java-library to communicate with the AVM FritzBox by using the TR-064 protocol.
 
 ## Dependencies
 
-This library depends on:
+This library requires Java 25 and depends on:
 
-* [HttpClient 4.x](https://hc.apache.org/httpcomponents-client-4.4.x/logging.html)
+* [HttpClient 5.x](https://hc.apache.org/httpcomponents-client-5.6.x/)
+
+## Authentication
+
+When a username and password are given, the library authenticates with HTTP digest authentication, as used by the Fritz!Box for TR-064:
+
+* Credentials are only sent after the box asks for them, and only to the configured address (scheme, host and port). Use the same address the box answers on.
+* Basic authentication challenges are not answered, so the password is never sent in cleartext.
 
 ## Quickstart
 
