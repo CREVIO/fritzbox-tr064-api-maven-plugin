@@ -219,7 +219,7 @@ public class Action {
 
         } else if (classOfValue == Date.class) {
             Date tmp = (Date) value;
-            String dateFormat = "yyyy-MM-dd'T'hh:mm:ss'Z'";
+            String dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
             DateFormat lDateFormat = new SimpleDateFormat(dateFormat);
             ret = lDateFormat.format(tmp);
         } else if (classOfValue == UUID.class) {

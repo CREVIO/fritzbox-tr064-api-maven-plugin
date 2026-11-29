@@ -139,7 +139,7 @@ public class Response {
             throw new ClassCastException(argument);
         }
 
-        DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'hh:mm:ss");
+        DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
         Date ret = null;
 
         try {
