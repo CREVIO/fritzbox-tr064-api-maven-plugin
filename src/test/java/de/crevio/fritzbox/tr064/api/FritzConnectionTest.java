@@ -50,6 +50,18 @@ class FritzConnectionTest {
                         .withStatus(200)
                         .withHeader("Content-Type", "text/xml")
                         .withBody(loadFixture("fixtures/userInterfaceSCPD.xml"))));
+
+        wm.stubFor(get(urlEqualTo("/any.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/xml")
+                        .withBody(loadFixture("fixtures/anySCPD.xml"))));
+
+        wm.stubFor(get(urlEqualTo("/igdconnSCPD.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/xml")
+                        .withBody(loadFixture("fixtures/igdconnSCPD.xml"))));
     }
 
     private byte[] loadFixture(String path) {
@@ -317,8 +329,48 @@ class FritzConnectionTest {
         FritzConnection fc = new FritzConnection(host, port);
         fc.init();
 
-        assertThat(fc.getServices()).isNotEmpty();
-        assertThat(fc.getService("WANCommonInterfaceConfig:1")).isNotNull();
+        assertThat(fc.getServices()).containsOnlyKeys(
+                "Any:1", "WANCommonInterfaceConfig:1", "WANIPConnection:1");
+        assertThat(fc.getService("Any:1").getActions()).isEmpty();
+        assertThat(fc.getService("WANCommonInterfaceConfig:1").getActions())
+                .containsOnlyKeys("GetCommonLinkProperties", "GetTotalBytesReceived", "GetAddonInfos");
+        assertThat(fc.getService("WANIPConnection:1").getAction("GetStatusInfo").isOut("NewConnectionStatus"))
+                .isTrue();
+    }
+
+    @Test
+    void readsLargeUnsignedCountersAsLong() throws IOException, JAXBException, NoSuchFieldException {
+        wm.stubFor(get(urlEqualTo("/igddesc.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withBody(loadFixture("fixtures/igddesc.xml"))));
+        wm.stubFor(get(urlEqualTo("/igdicfgSCPD.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withBody(loadFixture("fixtures/igdicfgSCPD.xml"))));
+        wm.stubFor(post(urlEqualTo("/igdupnp/control/WANCommonIFC1"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withBody("""
+                                <?xml version="1.0"?>
+                                <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+                                <s:Body>
+                                <u:GetAddonInfosResponse xmlns:u="urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1">
+                                <NewTotalBytesReceived>3000000000</NewTotalBytesReceived>
+                                <NewX_AVM_DE_TotalBytesReceived64>12345678901234</NewX_AVM_DE_TotalBytesReceived64>
+                                </u:GetAddonInfosResponse>
+                                </s:Body>
+                                </s:Envelope>
+                                """)));
+
+        FritzConnection fc = new FritzConnection(host, port);
+        fc.init();
+        Response response = fc.getService("WANCommonInterfaceConfig:1").getAction("GetAddonInfos").execute();
+
+        assertThat(response.getValueAsLong("NewTotalBytesReceived")).isEqualTo(3_000_000_000L);
+        assertThat(response.getValueAsLong("NewX_AVM_DE_TotalBytesReceived64")).isEqualTo(12_345_678_901_234L);
+        assertThatThrownBy(() -> response.getValueAsInteger("NewTotalBytesReceived"))
+                .isInstanceOf(ClassCastException.class);
     }
 
     @Test

@@ -13,6 +13,7 @@ import java.io.InputStream;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ServiceTest {
 
@@ -99,7 +100,25 @@ class ServiceTest {
     }
 
     @Test
-    void fallsBackToLegacyScpdFormat() throws IOException, JAXBException {
+    void rejectsDocumentTypeDeclarations() {
+        wm.stubFor(get(urlEqualTo("/deviceconfigSCPD.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withBody("""
+                                <?xml version="1.0"?>
+                                <!DOCTYPE scpd [<!ENTITY external SYSTEM "http://localhost:%d/secret.txt">]>
+                                <scpd xmlns="urn:dslforum-org:service-1-0">
+                                  <actionList><action><name>&external;</name></action></actionList>
+                                </scpd>
+                                """.formatted(wm.getPort()))));
+
+        assertThatThrownBy(() -> new Service(buildDeviceConfigServiceType(), connection))
+                .isInstanceOf(JAXBException.class);
+        wm.verify(0, getRequestedFor(urlEqualTo("/secret.txt")));
+    }
+
+    @Test
+    void readsScpdWithMixedNamespaces() throws IOException, JAXBException {
         wm.stubFor(get(urlEqualTo("/deviceconfigSCPD.xml"))
                 .willReturn(aResponse()
                         .withStatus(200)

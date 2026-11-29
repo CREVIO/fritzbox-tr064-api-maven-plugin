@@ -143,6 +143,18 @@ class ActionExecuteTest {
     }
 
     @Test
+    void acceptsLongValuesForIntegerTypes() throws IOException {
+        stubSoapResponse(soapResponse("<NewResult>ok</NewResult>"));
+        Map<String, Object> arguments = validArguments();
+        arguments.put("NewNumber", 4_294_967_295L);
+
+        action.execute(arguments);
+
+        wm.verify(postRequestedFor(urlEqualTo(CONTROL_URL))
+                .withRequestBody(containing("<NewNumber>4294967295</NewNumber>")));
+    }
+
+    @Test
     void serializesFalseAsZero() throws IOException {
         stubSoapResponse(soapResponse("<NewResult>ok</NewResult>"));
         Map<String, Object> arguments = validArguments();

@@ -259,6 +259,39 @@ class ResponseTest {
     }
 
     @Test
+    void getValueAsLong_readsIntegerAndStringTypes() throws Exception {
+        assertThat(typedResponse("NewBytes", "4294967295", Integer.class).getValueAsLong("NewBytes"))
+                .isEqualTo(4_294_967_295L);
+        assertThat(typedResponse("NewBytes64", " 9223372036854775807 ", String.class).getValueAsLong("NewBytes64"))
+                .isEqualTo(Long.MAX_VALUE);
+    }
+
+    @Test
+    void getValueAsLong_throwsClassCastException_forNonNumericValue() throws Exception {
+        Response response = typedResponse("NewBytes64", "n/a", String.class);
+
+        assertThatThrownBy(() -> response.getValueAsLong("NewBytes64"))
+                .isInstanceOf(ClassCastException.class)
+                .hasMessageStartingWith("NewBytes64");
+    }
+
+    @Test
+    void getValueAsLong_throwsClassCastException_whenWrongType() throws Exception {
+        Response response = typedResponse("NewFlag", "1", Boolean.class);
+
+        assertThatThrownBy(() -> response.getValueAsLong("NewFlag"))
+                .isInstanceOf(ClassCastException.class);
+    }
+
+    @Test
+    void getValueAsLong_throwsNoSuchFieldException_whenMissing() throws Exception {
+        Response response = typedResponse("NewBytes", "1", Integer.class);
+
+        assertThatThrownBy(() -> response.getValueAsLong("NewOther"))
+                .isInstanceOf(NoSuchFieldException.class);
+    }
+
+    @Test
     void getValueAsBoolean_acceptsTrueAndFalseLiterals() throws Exception {
         assertThat(typedResponse("NewFlag", "TRUE", Boolean.class).getValueAsBoolean("NewFlag")).isTrue();
         assertThat(typedResponse("NewFlag", "false", Boolean.class).getValueAsBoolean("NewFlag")).isFalse();
