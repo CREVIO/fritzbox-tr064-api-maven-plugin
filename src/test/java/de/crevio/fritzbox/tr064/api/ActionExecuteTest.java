@@ -210,7 +210,8 @@ class ActionExecuteTest {
         stubSoapResponse("this is not a SOAP message");
 
         assertThatThrownBy(() -> action.execute(validArguments()))
-                .isInstanceOf(IOException.class);
+                .isInstanceOf(IOException.class)
+                .cause().isNotNull();
     }
 
     @Test
@@ -278,6 +279,23 @@ class ActionExecuteTest {
 
         wm.verify(postRequestedFor(urlEqualTo(CONTROL_URL))
                 .withRequestBody(containing("<NewBlob>AQID</NewBlob>")));
+    }
+
+    @Test
+    void rejectsNonTextValuesForUnknownDataTypes() {
+        Action blobAction = actionWithSingleInArgument("NewBlob", stateVariable("Blob", "bin.base64"));
+
+        assertThatThrownBy(() -> blobAction.execute(Map.of("NewBlob", new byte[] {1, 2, 3})))
+                .isInstanceOf(UnsupportedOperationException.class)
+                .hasMessage("NewBlob has an unsupported data type and has to be passed as text, not byte[]");
+        wm.verify(0, postRequestedFor(anyUrl()));
+    }
+
+    @Test
+    void treatsMissingDataTypeAsUnknown() {
+        Action action = actionWithSingleInArgument("NewValue", stateVariable("Value", null));
+
+        assertThat(action.getTypeOfArgument("NewValue")).isNull();
     }
 
     @Test
