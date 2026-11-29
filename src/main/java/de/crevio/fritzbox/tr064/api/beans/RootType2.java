@@ -54,6 +54,7 @@ import jakarta.xml.bind.annotation.XmlType;
  * </pre>
  *
  *
+ * @deprecated UPnP device descriptions are now read with {@link RootType}; this class is no longer used.
  */
 @XmlRootElement(name = "root", namespace = "urn:schemas-upnp-org:device-1-0")
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -61,6 +62,7 @@ import jakarta.xml.bind.annotation.XmlType;
     "specVersion",
     "device"
 })
+@Deprecated(since = "3.2.0", forRemoval = true)
 public class RootType2 {
 
     @XmlElement(required = true, namespace = "urn:dslforum-org:device-1-0")

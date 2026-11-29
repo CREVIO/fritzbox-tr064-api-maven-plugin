@@ -103,12 +103,36 @@ public class Response {
         int ret = -1;
 
         try {
-            ret = Integer.parseInt(data.get(argument));
+            ret = Integer.parseInt(data.get(argument).trim());
         } catch (NumberFormatException e) {
             throw new ClassCastException(argument + " " + e.getMessage());
         }
 
         return ret;
+    }
+
+    /**
+     * Returns an integer value as {@code long}.
+     * <p>
+     * Use this for unsigned 32-bit values ({@code ui4}) such as byte counters, which can exceed
+     * {@link Integer#MAX_VALUE}, and for 64-bit counters the Fritz!Box declares as {@code string}
+     * (e.g. {@code NewX_AVM_DE_TotalBytesReceived64}).
+     *
+     * @throws ClassCastException if the argument is neither an integer nor a string type, or its value is not a number
+     */
+    public long getValueAsLong(String argument) throws ClassCastException, NoSuchFieldException {
+        if (!argumentState.containsKey(argument) || !data.containsKey(argument)) {
+            throw new NoSuchFieldException(argument);
+        }
+        Type type = stateToType.get(argumentState.get(argument));
+        if (type != Integer.class && type != String.class) {
+            throw new ClassCastException(argument);
+        }
+        try {
+            return Long.parseLong(data.get(argument).trim());
+        } catch (NumberFormatException e) {
+            throw new ClassCastException(argument + " " + e.getMessage());
+        }
     }
 
     public boolean getValueAsBoolean(String argument) throws ClassCastException, NoSuchFieldException {
@@ -121,9 +145,10 @@ public class Response {
 
         boolean ret = false;
 
-        if (data.get(argument).equals("1") || data.get(argument).equalsIgnoreCase("true")) {
+        String value = data.get(argument).trim();
+        if (value.equals("1") || value.equalsIgnoreCase("true")) {
             ret = true;
-        } else if (data.get(argument).equals("0") || data.get(argument).equalsIgnoreCase("false")) {
+        } else if (value.equals("0") || value.equalsIgnoreCase("false")) {
             ret = false;
         } else {
             throw new ClassCastException(argument);
@@ -144,7 +169,7 @@ public class Response {
         Date ret = null;
 
         try {
-            ret = dateFormat.parse(data.get(argument));
+            ret = dateFormat.parse(data.get(argument).trim());
         } catch (ParseException e) {
             throw new ClassCastException(argument + " " + e.getMessage());
         }
@@ -162,7 +187,7 @@ public class Response {
         UUID ret = null;
 
         try {
-            ret = UUID.fromString(data.get(argument));
+            ret = UUID.fromString(data.get(argument).trim());
         } catch (IllegalArgumentException e) {
             throw new ClassCastException(argument + " " + e.getMessage());
         }

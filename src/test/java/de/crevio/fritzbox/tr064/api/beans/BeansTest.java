@@ -164,6 +164,7 @@ class BeansTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     void scpdType2_gettersAndSetters() {
         ScpdType2 scpd = new ScpdType2();
         ServiceSpecVersionType specVersion = new ServiceSpecVersionType();
@@ -193,6 +194,7 @@ class BeansTest {
     }
 
     @Test
+    @SuppressWarnings("removal")
     void rootType2_gettersAndSetters() {
         RootType2 root = new RootType2();
         DeviceSpecVersionType specVersion = new DeviceSpecVersionType();

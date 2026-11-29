@@ -1,34 +1,76 @@
 <?xml version="1.0"?>
-<scpd xmlns="urn:dslforum-org:service-1-0">
-  <specVersion>
-    <major>1</major>
-    <minor>0</minor>
-  </specVersion>
-  <actionList>
-    <action>
-      <name>GetCommonLinkProperties</name>
-      <argumentList>
-        <argument>
-          <name>NewWANAccessType</name>
-          <direction>out</direction>
-          <relatedStateVariable>WANAccessType</relatedStateVariable>
-        </argument>
-        <argument>
-          <name>NewLayer1UpstreamMaxBitRate</name>
-          <direction>out</direction>
-          <relatedStateVariable>Layer1UpstreamMaxBitRate</relatedStateVariable>
-        </argument>
-      </argumentList>
-    </action>
-  </actionList>
-  <serviceStateTable>
-    <stateVariable>
-      <name>WANAccessType</name>
-      <dataType>string</dataType>
-    </stateVariable>
-    <stateVariable>
-      <name>Layer1UpstreamMaxBitRate</name>
-      <dataType>ui4</dataType>
-    </stateVariable>
-  </serviceStateTable>
+<scpd xmlns="urn:schemas-upnp-org:service-1-0">
+<specVersion>
+<major>1</major>
+<minor>0</minor>
+</specVersion>
+<actionList>
+<action>
+<name>GetCommonLinkProperties</name>
+<argumentList>
+<argument>
+<name>NewWANAccessType</name>
+<direction>out</direction>
+<relatedStateVariable>WANAccessType</relatedStateVariable>
+</argument>
+<argument>
+<name>NewLayer1UpstreamMaxBitRate</name>
+<direction>out</direction>
+<relatedStateVariable>Layer1UpstreamMaxBitRate</relatedStateVariable>
+</argument>
+</argumentList>
+</action>
+<action>
+<name>GetTotalBytesReceived</name>
+<argumentList>
+<argument>
+<name>NewTotalBytesReceived</name>
+<direction>out</direction>
+<relatedStateVariable>TotalBytesReceived</relatedStateVariable>
+</argument>
+</argumentList>
+</action>
+<action>
+<name>GetAddonInfos</name>
+<argumentList>
+<argument>
+<name>NewTotalBytesReceived</name>
+<direction>out</direction>
+<relatedStateVariable>TotalBytesReceived</relatedStateVariable>
+</argument>
+<argument>
+<name>NewX_AVM_DE_TotalBytesReceived64</name>
+<direction>out</direction>
+<relatedStateVariable>X_AVM_DE_TotalBytesReceived64</relatedStateVariable>
+</argument>
+</argumentList>
+</action>
+</actionList>
+<serviceStateTable>
+<stateVariable sendEvents="no">
+<name>X_AVM_DE_TotalBytesReceived64</name>
+<dataType>string</dataType>
+</stateVariable>
+<stateVariable sendEvents="no">
+<name>WANAccessType</name>
+<dataType>string</dataType>
+<allowedValueList>
+<allowedValue>DSL</allowedValue>
+<allowedValue>POTS</allowedValue>
+<allowedValue>Cable</allowedValue>
+<allowedValue>Ethernet</allowedValue>
+<allowedValue>Other</allowedValue>
+</allowedValueList>
+</stateVariable>
+<stateVariable sendEvents="no">
+<name>Layer1UpstreamMaxBitRate</name>
+<dataType>ui4</dataType>
+<defaultValue>0</defaultValue>
+</stateVariable>
+<stateVariable sendEvents="no">
+<name>TotalBytesReceived</name>
+<dataType>ui4</dataType>
+<defaultValue>0</defaultValue>
+</stateVariable>
+</serviceStateTable>
 </scpd>

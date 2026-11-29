@@ -28,16 +28,14 @@ package de.crevio.fritzbox.tr064.api;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import de.crevio.fritzbox.tr064.api.beans.ActionType;
 import de.crevio.fritzbox.tr064.api.beans.ScpdType;
-import de.crevio.fritzbox.tr064.api.beans.ScpdType2;
 import de.crevio.fritzbox.tr064.api.beans.ServiceType;
-import jakarta.xml.bind.JAXBContext;
+import de.crevio.fritzbox.tr064.api.beans.StateVariableType;
 import jakarta.xml.bind.JAXBException;
-import jakarta.xml.bind.UnmarshalException;
-import jakarta.xml.bind.Unmarshaller;
 
 public class Service {
 
@@ -49,23 +47,17 @@ public class Service {
         actions = new HashMap<String, Action>();
 
         try (InputStream is = connection.getXMLIS(serviceXML.getSCPDURL())) {
-            JAXBContext jaxbContext = JAXBContext.newInstance(ScpdType.class);
-            Unmarshaller jaxbUnmarshaller = jaxbContext.createUnmarshaller();
-            ScpdType scpd = (ScpdType) jaxbUnmarshaller.unmarshal(is);
-            for (ActionType a : scpd.getActionList().getAction()) {
-                actions.put(a.getName(), new Action(a, scpd.getServiceStateTable().getStateVariable(), connection, this.serviceXML));
+            ScpdType scpd = XmlDescriptions.unmarshal(is, ScpdType.class);
+            if (scpd.getActionList() == null) {
+                return;
             }
-        } catch (UnmarshalException e) {
-            try (InputStream is = connection.getXMLIS(serviceXML.getSCPDURL())) {
-                JAXBContext jaxbContext = JAXBContext.newInstance(ScpdType2.class);
-                Unmarshaller jaxbUnmarshaller = jaxbContext.createUnmarshaller();
-                ScpdType2 scpd = (ScpdType2) jaxbUnmarshaller.unmarshal(is);
-                for (ActionType a : scpd.getActionList().getAction()) {
-                    actions.put(a.getName(), new Action(a, scpd.getServiceStateTable().getStateVariable(), connection, this.serviceXML));
-                }
+            List<StateVariableType> stateVariables = scpd.getServiceStateTable() != null
+                    ? scpd.getServiceStateTable().getStateVariable()
+                    : List.of();
+            for (ActionType a : scpd.getActionList().getAction()) {
+                actions.put(a.getName(), new Action(a, stateVariables, connection, this.serviceXML));
             }
         }
-
     }
 
     public Map<String, Action> getActions() {

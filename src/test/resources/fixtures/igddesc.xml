@@ -1,27 +1,83 @@
 <?xml version="1.0"?>
 <root xmlns="urn:schemas-upnp-org:device-1-0">
-  <specVersion>
-    <major>1</major>
-    <minor>0</minor>
-  </specVersion>
-  <device xmlns="urn:dslforum-org:device-1-0">
-    <deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType>
-    <friendlyName>FRITZ!Box 7590</friendlyName>
-    <manufacturer>AVM</manufacturer>
-    <manufacturerURL>http://www.avm.de</manufacturerURL>
-    <modelDescription>FRITZ!Box 7590</modelDescription>
-    <modelName>FRITZ!Box 7590</modelName>
-    <modelNumber>avm</modelNumber>
-    <modelURL>http://www.avm.de</modelURL>
-    <UDN>uuid:75802409-bccf-40e7-8e6c-testdevice002</UDN>
-    <serviceList>
-      <service>
-        <serviceType>urn:dslforum-org:service:WANCommonInterfaceConfig:1</serviceType>
-        <serviceId>urn:WANCommonInterfaceConfig-com:serviceId:WANCommonInterfaceConfig1</serviceId>
-        <controlURL>/igdupnp/control/WANCommonIFC1</controlURL>
-        <eventSubURL>/igdupnp/control/WANCommonIFC1</eventSubURL>
-        <SCPDURL>/igdicfgSCPD.xml</SCPDURL>
-      </service>
-    </serviceList>
-  </device>
+<specVersion>
+<major>1</major>
+<minor>0</minor>
+</specVersion>
+<device>
+<deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType>
+<friendlyName>FRITZ!Box</friendlyName>
+<manufacturer>FRITZ! GmbH</manufacturer>
+<manufacturerURL>https://fritz.com</manufacturerURL>
+<modelDescription>FRITZ!Box</modelDescription>
+<modelName>FRITZ!Box</modelName>
+<modelNumber>0000avm</modelNumber>
+<modelURL>https://fritz.com</modelURL>
+<UDN>uuid:00000000-0000-0000-0000-000000000001</UDN>
+<iconList>
+<icon>
+<mimetype>image/png</mimetype>
+<width>48</width>
+<height>48</height>
+<depth>24</depth>
+<url>/fb_48x48.png</url>
+</icon>
+</iconList>
+<serviceList>
+<service>
+<serviceType>urn:schemas-any-com:service:Any:1</serviceType>
+<serviceId>urn:any-com:serviceId:any1</serviceId>
+<controlURL>/igdupnp/control/any</controlURL>
+<eventSubURL>/igdupnp/control/any</eventSubURL>
+<SCPDURL>/any.xml</SCPDURL>
+</service>
+</serviceList>
+<deviceList>
+<device>
+<deviceType>urn:schemas-upnp-org:device:WANDevice:1</deviceType>
+<friendlyName>WANDevice - FRITZ!Box</friendlyName>
+<manufacturer>FRITZ! GmbH</manufacturer>
+<manufacturerURL>https://fritz.com</manufacturerURL>
+<modelDescription>WANDevice - FRITZ!Box</modelDescription>
+<modelName>WANDevice - FRITZ!Box</modelName>
+<modelNumber>0000avm</modelNumber>
+<modelURL>https://fritz.com</modelURL>
+<UDN>uuid:00000000-0000-0000-0000-000000000002</UDN>
+<UPC>FRITZ! IGD</UPC>
+<serviceList>
+<service>
+<serviceType>urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1</serviceType>
+<serviceId>urn:upnp-org:serviceId:WANCommonIFC1</serviceId>
+<controlURL>/igdupnp/control/WANCommonIFC1</controlURL>
+<eventSubURL>/igdupnp/control/WANCommonIFC1</eventSubURL>
+<SCPDURL>/igdicfgSCPD.xml</SCPDURL>
+</service>
+</serviceList>
+<deviceList>
+<device>
+<deviceType>urn:schemas-upnp-org:device:WANConnectionDevice:1</deviceType>
+<friendlyName>WANConnectionDevice - FRITZ!Box</friendlyName>
+<manufacturer>FRITZ! GmbH</manufacturer>
+<manufacturerURL>https://fritz.com</manufacturerURL>
+<modelDescription>WANConnectionDevice - FRITZ!Box</modelDescription>
+<modelName>WANConnectionDevice - FRITZ!Box</modelName>
+<modelNumber>0000avm</modelNumber>
+<modelURL>https://fritz.com</modelURL>
+<UDN>uuid:00000000-0000-0000-0000-000000000003</UDN>
+<UPC>FRITZ! IGD</UPC>
+<serviceList>
+<service>
+<serviceType>urn:schemas-upnp-org:service:WANIPConnection:1</serviceType>
+<serviceId>urn:upnp-org:serviceId:WANIPConn1</serviceId>
+<controlURL>/igdupnp/control/WANIPConn1</controlURL>
+<eventSubURL>/igdupnp/control/WANIPConn1</eventSubURL>
+<SCPDURL>/igdconnSCPD.xml</SCPDURL>
+</service>
+</serviceList>
+</device>
+</deviceList>
+</device>
+</deviceList>
+<presentationURL>http://fritz.box</presentationURL>
+</device>
 </root>
