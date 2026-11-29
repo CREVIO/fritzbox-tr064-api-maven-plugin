@@ -55,6 +55,7 @@ import jakarta.xml.bind.annotation.XmlType;
  * </pre>
  *
  *
+ * @deprecated UPnP service descriptions are now read with {@link ScpdType}; this class is no longer used.
  */
 @XmlRootElement(name = "scpd", namespace = "urn:schemas-upnp-org:service-1-0")
 @XmlAccessorType(XmlAccessType.FIELD)
@@ -63,6 +64,7 @@ import jakarta.xml.bind.annotation.XmlType;
     "actionList",
     "serviceStateTable"
 })
+@Deprecated(since = "3.2.0", forRemoval = true)
 public class ScpdType2 {
 
     @XmlElement(required = true, namespace = "urn:dslforum-org:service-1-0")

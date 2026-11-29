@@ -51,11 +51,8 @@ import org.apache.hc.client5.http.classic.methods.HttpPost;
 
 import de.crevio.fritzbox.tr064.api.beans.DeviceType;
 import de.crevio.fritzbox.tr064.api.beans.RootType;
-import de.crevio.fritzbox.tr064.api.beans.RootType2;
 import de.crevio.fritzbox.tr064.api.beans.ServiceType;
-import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBException;
-import jakarta.xml.bind.Unmarshaller;
 
 public class FritzConnection {
 
@@ -100,35 +97,29 @@ public class FritzConnection {
             context.setRequestConfig(RequestConfig.custom()
                     .setTargetPreferredAuthSchemes(List.of(StandardAuthScheme.DIGEST))
                     .build());
-            readTR64();
+            readDescription(FRITZ_TR64_DESC_FILE);
         } else {
-            readIGDDESC();
+            readDescription(FRITZ_IGD_DESC_FILE);
         }
     }
 
-    private void readTR64() throws IOException, JAXBException {
-        InputStream xml = getXMLIS("/" + FRITZ_TR64_DESC_FILE);
-        JAXBContext jaxbContext = JAXBContext.newInstance(RootType.class);
-        Unmarshaller jaxbUnmarshaller = jaxbContext.createUnmarshaller();
-        RootType root = (RootType) jaxbUnmarshaller.unmarshal(xml);
-        DeviceType device = root.getDevice();
-        getServicesFromDevice(device);
-    }
-
-    private void readIGDDESC() throws IOException, JAXBException {
-        InputStream xml = getXMLIS("/" + FRITZ_IGD_DESC_FILE);
-        JAXBContext jaxbContext = JAXBContext.newInstance(RootType2.class);
-        Unmarshaller jaxbUnmarshaller = jaxbContext.createUnmarshaller();
-        RootType2 root = (RootType2) jaxbUnmarshaller.unmarshal(xml);
-        DeviceType device = root.getDevice();
-        getServicesFromDevice(device);
+    private void readDescription(String fileName) throws IOException, JAXBException {
+        try (InputStream xml = getXMLIS("/" + fileName)) {
+            RootType root = XmlDescriptions.unmarshal(xml, RootType.class);
+            if (root.getDevice() == null) {
+                throw new IOException("No device found in " + fileName);
+            }
+            getServicesFromDevice(root.getDevice());
+        }
     }
 
     private void getServicesFromDevice(DeviceType device) throws IOException, JAXBException {
-        for (ServiceType sT : device.getServiceList().getService()) {
-            String[] tmp = sT.getServiceType().split(":");
-            String key = tmp[tmp.length - 2] + ":" + tmp[tmp.length - 1];
-            services.put(key, new Service(sT, this));
+        if (device.getServiceList() != null) {
+            for (ServiceType sT : device.getServiceList().getService()) {
+                String[] tmp = sT.getServiceType().split(":");
+                String key = tmp[tmp.length - 2] + ":" + tmp[tmp.length - 1];
+                services.put(key, new Service(sT, this));
+            }
         }
         if (device.getDeviceList() != null) {
             for (DeviceType d : device.getDeviceList().getDevice()) {
