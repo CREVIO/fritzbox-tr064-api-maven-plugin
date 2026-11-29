@@ -150,8 +150,49 @@ class FritzConnectionTest {
         fc.init();
 
         assertThat(fc.getServices()).isNotEmpty();
+        wm.verify(1, getRequestedFor(urlEqualTo("/tr64desc.xml"))
+                .withoutHeader("Authorization"));
         wm.verify(getRequestedFor(urlEqualTo("/tr64desc.xml"))
                 .withHeader("Authorization", matching("Digest .*")));
+        wm.verify(0, anyRequestedFor(anyUrl())
+                .withHeader("Authorization", matching("Basic .*")));
+    }
+
+    @Test
+    void doesNotSendCredentialsWithoutChallenge() throws IOException, JAXBException {
+        wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/xml")
+                        .withBody(loadFixture("fixtures/tr64desc.xml"))));
+
+        FritzConnection fc = new FritzConnection(host, port, "admin", "secret");
+        fc.init();
+
+        wm.verify(0, anyRequestedFor(anyUrl())
+                .withHeader("Authorization", matching(".*")));
+    }
+
+    @Test
+    void doesNotSendCredentialsToOtherHosts() {
+        wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
+                .willReturn(aResponse()
+                        .withStatus(302)
+                        .withHeader("Location", "http://127.0.0.1:" + port + "/elsewhere.xml")));
+        wm.stubFor(get(urlEqualTo("/elsewhere.xml"))
+                .willReturn(aResponse()
+                        .withStatus(401)
+                        .withHeader("WWW-Authenticate",
+                                "Digest realm=\"Elsewhere\", nonce=\"0123456789ABCDEF\", qop=\"auth\"")));
+
+        FritzConnection fc = new FritzConnection(host, port, "admin", "secret");
+
+        assertThatThrownBy(fc::init)
+                .isInstanceOf(IOException.class)
+                .hasMessageStartingWith("401");
+        wm.verify(getRequestedFor(urlEqualTo("/elsewhere.xml")));
+        wm.verify(0, anyRequestedFor(anyUrl())
+                .withHeader("Authorization", matching(".*")));
     }
 
     @Test
