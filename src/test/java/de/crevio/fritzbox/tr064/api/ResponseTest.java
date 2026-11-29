@@ -267,8 +267,21 @@ class ResponseTest {
     }
 
     @Test
-    void getValueAsInteger_ignoresSurroundingWhitespace() throws Exception {
+    void typedGettersIgnoreSurroundingWhitespace() throws Exception {
+        UUID id = UUID.randomUUID();
+
         assertThat(typedResponse("NewCount", " 5\n", Integer.class).getValueAsInteger("NewCount")).isEqualTo(5);
+        assertThat(typedResponse("NewFlag", " 1\n", Boolean.class).getValueAsBoolean("NewFlag")).isTrue();
+        assertThat(typedResponse("NewDeviceId", " " + id + "\n", UUID.class).getValueAsUUID("NewDeviceId"))
+                .isEqualTo(id);
+        assertThat(typedResponse("NewTimestamp", " 2024-01-15T10:30:00\n", Date.class).getValueAsDate("NewTimestamp"))
+                .isNotNull();
+    }
+
+    @Test
+    void getValueAsString_keepsWhitespace() throws Exception {
+        assertThat(typedResponse("NewSSID", " my wifi ", String.class).getValueAsString("NewSSID"))
+                .isEqualTo(" my wifi ");
     }
 
     @Test
