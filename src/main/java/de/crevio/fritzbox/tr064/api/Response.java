@@ -62,7 +62,8 @@ public class Response {
         for (int i = 0; i < values.getLength(); i++) {
             Node value = values.item(i);
             if (value.getNodeType() == Node.ELEMENT_NODE) {
-                data.put(value.getNodeName(), value.getTextContent());
+                String name = value.getLocalName() != null ? value.getLocalName() : value.getNodeName();
+                data.put(name, value.getTextContent());
             }
         }
     }
