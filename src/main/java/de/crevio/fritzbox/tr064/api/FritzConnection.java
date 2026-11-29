@@ -145,7 +145,7 @@ public class FritzConnection {
                 HttpEntity entity = response.getEntity();
                 byte[] body = entity != null ? EntityUtils.toByteArray(entity) : new byte[0];
                 if (body.length == 0) {
-                    throw new IOException("Empty response body");
+                    throw new IOException("Empty response body for " + request.getMethod() + " " + request.getRequestUri());
                 }
                 return body;
             });
