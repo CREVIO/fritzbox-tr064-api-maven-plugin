@@ -123,14 +123,18 @@ class FritzConnectionTest {
 
         assertThatThrownBy(fc::init)
                 .isInstanceOf(IOException.class)
-                .hasMessage("Empty response body");
+                .hasMessage("Empty response body for GET /tr64desc.xml");
     }
 
     @Test
     void authenticatesWithDigestWhenChallenged() throws IOException, JAXBException {
         wm.stubFor(get(urlEqualTo("/tr64desc.xml"))
                 .atPriority(1)
-                .withHeader("Authorization", matching("Digest .*username=\"admin\".*"))
+                .withHeader("Authorization", matching("Digest "
+                        + "(?=.*username=\"admin\")"
+                        + "(?=.*realm=\"F!Box SOAP-Auth\")"
+                        + "(?=.*nonce=\"F758BE72FB999CEA\")"
+                        + "(?=.*qop=auth).*"))
                 .willReturn(aResponse()
                         .withStatus(200)
                         .withHeader("Content-Type", "text/xml")
