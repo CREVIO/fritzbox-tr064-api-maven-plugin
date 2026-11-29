@@ -29,13 +29,14 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.hc.client5.http.auth.AuthScope;
+import org.apache.hc.client5.http.auth.StandardAuthScheme;
 import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
-import org.apache.hc.client5.http.impl.auth.BasicAuthCache;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
-import org.apache.hc.client5.http.impl.auth.BasicScheme;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.protocol.HttpClientContext;
@@ -93,12 +94,12 @@ public class FritzConnection {
     public void init() throws IOException, JAXBException {
         if (user != null && pwd != null) {
             BasicCredentialsProvider credsProvider = new BasicCredentialsProvider();
-            credsProvider.setCredentials(new AuthScope(null, -1),
+            credsProvider.setCredentials(new AuthScope(targetHost),
                     new UsernamePasswordCredentials(user, pwd.toCharArray()));
-            BasicAuthCache authCache = new BasicAuthCache();
-            authCache.put(targetHost, new BasicScheme());
             context.setCredentialsProvider(credsProvider);
-            context.setAuthCache(authCache);
+            context.setRequestConfig(RequestConfig.custom()
+                    .setTargetPreferredAuthSchemes(List.of(StandardAuthScheme.DIGEST))
+                    .build());
             readTR64();
         } else {
             readIGDDESC();
