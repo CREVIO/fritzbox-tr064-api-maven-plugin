@@ -26,9 +26,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
-import java.sql.Date;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,6 +38,7 @@ import java.util.UUID;
 
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
+import org.w3c.dom.DOMException;
 
 import de.crevio.fritzbox.tr064.api.beans.ActionType;
 import de.crevio.fritzbox.tr064.api.beans.ArgumentType;
@@ -71,16 +72,17 @@ public class Action {
         this.connection = connection;
         this.serviceXML = serviceXML;
         for (StateVariableType s : stateVariableList) {
+            String dataType = s.getDataType() != null ? s.getDataType() : "";
             Type type = null;
-            if (s.getDataType().equals("string")) {
+            if (dataType.equals("string")) {
                 type = String.class;
-            } else if (s.getDataType().startsWith("ui") || s.getDataType().startsWith("i")) {
+            } else if (dataType.startsWith("ui") || dataType.startsWith("i")) {
                 type = Integer.class;
-            } else if (s.getDataType().equals("boolean")) {
+            } else if (dataType.equals("boolean")) {
                 type = Boolean.class;
-            } else if (s.getDataType().equals("dateTime")) {
+            } else if (dataType.equals("dateTime")) {
                 type = Date.class;
-            } else if (s.getDataType().equals("uuid")) {
+            } else if (dataType.equals("uuid")) {
                 type = UUID.class;
             } else {
                 System.err.println("UNKNOWNE TYPE:" + s.getDataType() + " " + s.getName() + "  " + actionXML.getName());
@@ -99,8 +101,9 @@ public class Action {
     public String toString() {
         String ret = getName() + ":";
         for (String argument : argumentOut.keySet()) {
+            Type type = stateToType.get(argumentState.get(argument));
             ret += " " + argument + (argumentOut.get(argument) ? " out" : " in") + " "
-                    + stateToType.get(argumentState.get(argument)).getTypeName();
+                    + (type != null ? type.getTypeName() : "unknown");
         }
 
         return ret;
@@ -152,14 +155,17 @@ public class Action {
                 if (argumentOut.get(a)) {
                     throw new UnsupportedOperationException(a + " is not In");
                 }
-                if (parameter.getClass() != this.getTypeOfArgument(a)) {
-                    try {
-                        parameter = Class.forName(this.getTypeOfArgument(a).getTypeName()).cast(parameter);
-                    } catch (Exception e) {
-                        throw new UnsupportedOperationException(a + " has to be " + this.getTypeOfArgument(a)
-                                + ". Cast not posible: " + e.getMessage());
-                    }
-
+                if (parameter == null) {
+                    throw new UnsupportedOperationException(a + " must not be null");
+                }
+                Class<?> type = (Class<?>) this.getTypeOfArgument(a);
+                if (type == null && !(parameter instanceof CharSequence)) {
+                    throw new UnsupportedOperationException(a + " has an unsupported data type and has to be"
+                            + " passed as text, not " + parameter.getClass().getSimpleName());
+                }
+                if (type != null && !type.isInstance(parameter)) {
+                    throw new UnsupportedOperationException(a + " has to be " + type.getSimpleName()
+                            + ". Cast not possible: " + parameter.getClass().getSimpleName());
                 }
                 inArguments.remove(a);
             }
@@ -168,8 +174,7 @@ public class Action {
         if (inArguments.size() > 0) {
             throw new UnsupportedOperationException("Missing In-Arguments: " + inArguments);
         }
-        HttpEntity httpEntity = null;
-        String message = null;
+        String message;
         try {
             MessageFactory factory = MessageFactory.newInstance();
             SOAPMessage soapMsg = factory.createMessage();
@@ -187,25 +192,19 @@ public class Action {
             ByteArrayOutputStream stream = new ByteArrayOutputStream();
             soapMsg.writeTo(stream);
             message = stream.toString(StandardCharsets.UTF_8);
-        } catch (SOAPException e) {
-            e.printStackTrace();
+        } catch (SOAPException | DOMException e) {
+            throw new IOException("Could not build SOAP request for " + this.name, e);
         }
 
-        httpEntity = new StringEntity(message, StandardCharsets.UTF_8);
+        HttpEntity httpEntity = new StringEntity(message, StandardCharsets.UTF_8);
 
         return getMessage(connection.getSOAPXMLIS(serviceXML.getControlURL(),
                 serviceXML.getServiceType() + "#" + this.getName(), httpEntity));
     }
 
     private String valueToSOAPString(String name, Object value) {
-        Class<?> classOfValue = null;
-        String ret = "";
-        try {
-            classOfValue = Class.forName(this.getTypeOfArgument(name).getTypeName());
-        } catch (ClassNotFoundException | UnsupportedOperationException e) {
-            // Cant happen already checked
-            e.printStackTrace();
-        }
+        Class<?> classOfValue = (Class<?>) this.getTypeOfArgument(name);
+        String ret = String.valueOf(value);
 
         if (classOfValue == String.class) {
             ret = (String) value;
@@ -219,7 +218,7 @@ public class Action {
 
         } else if (classOfValue == Date.class) {
             Date tmp = (Date) value;
-            String dateFormat = "yyyy-MM-dd'T'hh:mm:ss'Z'";
+            String dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
             DateFormat lDateFormat = new SimpleDateFormat(dateFormat);
             ret = lDateFormat.format(tmp);
         } else if (classOfValue == UUID.class) {
@@ -237,7 +236,7 @@ public class Action {
         try {
             response = MessageFactory.newInstance().createMessage(null, soapxmlis);
         } catch (IOException | SOAPException e) {
-            throw new IOException(e.getMessage());
+            throw new IOException(e.getMessage(), e);
         }
 
         if (response == null) {
@@ -247,7 +246,7 @@ public class Action {
         try {
             ret = new Response(response, stateToType, argumentState);
         } catch (SOAPException e) {
-            throw new IOException(e.getMessage());
+            throw new IOException(e.getMessage(), e);
         }
         return ret;
 

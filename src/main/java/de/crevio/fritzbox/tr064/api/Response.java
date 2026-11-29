@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import jakarta.xml.soap.SOAPException;
@@ -53,27 +54,27 @@ public class Response {
         this.argumentState = argumentState;
         this.data = new HashMap<String, String>();
 
-        NodeList nodes = null;
-        NodeList tmp = null;
-        try {
-            tmp = response.getSOAPBody().getChildNodes();
-            for (int i = 1; i < tmp.getLength() && nodes == null; i++) {
-                if (tmp.item(i).getNodeName().equals("#text")) {
-                    continue;
-                }
-                nodes = tmp.item(i).getChildNodes();
-            }
-        } catch (SOAPException e) {
-            throw e;
+        Node actionResponse = firstElement(response.getSOAPBody().getChildNodes());
+        if (actionResponse == null) {
+            return;
         }
-
-        for (int i = 1; i < nodes.getLength(); i++) {
-            if (nodes.item(i).getNodeName().equals("#text")) {
-                continue;
+        NodeList values = actionResponse.getChildNodes();
+        for (int i = 0; i < values.getLength(); i++) {
+            Node value = values.item(i);
+            if (value.getNodeType() == Node.ELEMENT_NODE) {
+                String name = value.getLocalName() != null ? value.getLocalName() : value.getNodeName();
+                data.put(name, value.getTextContent());
             }
-            data.put(nodes.item(i).getNodeName(), nodes.item(i).getTextContent());
         }
+    }
 
+    private static Node firstElement(NodeList nodes) {
+        for (int i = 0; i < nodes.getLength(); i++) {
+            if (nodes.item(i).getNodeType() == Node.ELEMENT_NODE) {
+                return nodes.item(i);
+            }
+        }
+        return null;
     }
 
     public SOAPMessage getSOAPMessage() {
@@ -139,7 +140,7 @@ public class Response {
             throw new ClassCastException(argument);
         }
 
-        DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'hh:mm:ss");
+        DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss");
         Date ret = null;
 
         try {

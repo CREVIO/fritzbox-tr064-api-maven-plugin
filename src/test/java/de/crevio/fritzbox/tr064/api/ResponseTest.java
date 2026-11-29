@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -191,5 +192,153 @@ class ResponseTest {
         assertThat(response.getData()).isNotNull();
         assertThat(response.getData()).containsKey("NewName");
         assertThat(response.getData().get("NewName")).isEqualTo("TestValue");
+    }
+
+    private Response typedResponse(String element, String value, Type type) throws Exception {
+        String stateVariable = element.substring("New".length());
+        Map<String, Type> stateToType = new HashMap<>();
+        stateToType.put(stateVariable, type);
+        Map<String, String> argumentState = new HashMap<>();
+        argumentState.put(element, stateVariable);
+        return buildResponse(
+                "<" + element + ">" + value + "</" + element + ">", stateToType, argumentState);
+    }
+
+    @Test
+    void getSOAPMessage_returnsParsedMessage() throws Exception {
+        Response response = typedResponse("NewName", "x", String.class);
+
+        assertThat(response.getSOAPMessage().getSOAPBody().getTextContent()).contains("x");
+    }
+
+    @Test
+    void readsAllValuesFromCompactSoapBody() throws Exception {
+        String xml = "<?xml version=\"1.0\"?>"
+                + "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body>"
+                + "<u:TestResponse xmlns:u=\"urn:test\"><NewA>1</NewA><NewB>2</NewB></u:TestResponse>"
+                + "</s:Body></s:Envelope>";
+        SOAPMessage message = MessageFactory.newInstance()
+                .createMessage(null, new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
+
+        Response response = new Response(message, new HashMap<>(), new HashMap<>());
+
+        assertThat(response.getData()).containsEntry("NewA", "1").containsEntry("NewB", "2");
+    }
+
+    @Test
+    void readsValuesOfPrefixedElementsByLocalName() throws Exception {
+        String xml = "<?xml version=\"1.0\"?>"
+                + "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body>"
+                + "<u:TestResponse xmlns:u=\"urn:test\"><u:NewName>x</u:NewName></u:TestResponse>"
+                + "</s:Body></s:Envelope>";
+        SOAPMessage message = MessageFactory.newInstance()
+                .createMessage(null, new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
+        Map<String, Type> stateToType = Map.of("Name", String.class);
+        Map<String, String> argumentState = Map.of("NewName", "Name");
+
+        Response response = new Response(message, stateToType, argumentState);
+
+        assertThat(response.getValueAsString("NewName")).isEqualTo("x");
+    }
+
+    @Test
+    void getValueAsString_throwsNoSuchFieldException_forUndeclaredArgument() throws Exception {
+        Response response = buildResponse("<NewName>x</NewName>", new HashMap<>(), new HashMap<>());
+
+        assertThatThrownBy(() -> response.getValueAsString("NewName"))
+                .isInstanceOf(NoSuchFieldException.class);
+    }
+
+    @Test
+    void getValueAsInteger_throwsClassCastException_forNonNumericValue() throws Exception {
+        Response response = typedResponse("NewCounter", "many", Integer.class);
+
+        assertThatThrownBy(() -> response.getValueAsInteger("NewCounter"))
+                .isInstanceOf(ClassCastException.class)
+                .hasMessageStartingWith("NewCounter");
+    }
+
+    @Test
+    void getValueAsBoolean_acceptsTrueAndFalseLiterals() throws Exception {
+        assertThat(typedResponse("NewFlag", "TRUE", Boolean.class).getValueAsBoolean("NewFlag")).isTrue();
+        assertThat(typedResponse("NewFlag", "false", Boolean.class).getValueAsBoolean("NewFlag")).isFalse();
+    }
+
+    @Test
+    void getValueAsBoolean_throwsClassCastException_whenWrongType() throws Exception {
+        Response response = typedResponse("NewFlag", "1", String.class);
+
+        assertThatThrownBy(() -> response.getValueAsBoolean("NewFlag"))
+                .isInstanceOf(ClassCastException.class);
+    }
+
+    @Test
+    void getValueAsBoolean_throwsNoSuchFieldException_whenMissing() throws Exception {
+        Response response = typedResponse("NewFlag", "1", Boolean.class);
+
+        assertThatThrownBy(() -> response.getValueAsBoolean("NewOther"))
+                .isInstanceOf(NoSuchFieldException.class);
+    }
+
+    @Test
+    void getValueAsDate_readsAfternoonTimes() throws Exception {
+        Response response = typedResponse("NewTimestamp", "2024-01-15T15:30:45", Date.class);
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(response.getValueAsDate("NewTimestamp"));
+
+        assertThat(calendar.get(Calendar.HOUR_OF_DAY)).isEqualTo(15);
+        assertThat(calendar.get(Calendar.MINUTE)).isEqualTo(30);
+        assertThat(calendar.get(Calendar.SECOND)).isEqualTo(45);
+    }
+
+    @Test
+    void getValueAsDate_throwsClassCastException_forUnparseableValue() throws Exception {
+        Response response = typedResponse("NewTimestamp", "yesterday", Date.class);
+
+        assertThatThrownBy(() -> response.getValueAsDate("NewTimestamp"))
+                .isInstanceOf(ClassCastException.class)
+                .hasMessageStartingWith("NewTimestamp");
+    }
+
+    @Test
+    void getValueAsDate_throwsClassCastException_whenWrongType() throws Exception {
+        Response response = typedResponse("NewTimestamp", "2024-01-15T10:30:00", String.class);
+
+        assertThatThrownBy(() -> response.getValueAsDate("NewTimestamp"))
+                .isInstanceOf(ClassCastException.class);
+    }
+
+    @Test
+    void getValueAsDate_throwsNoSuchFieldException_whenMissing() throws Exception {
+        Response response = typedResponse("NewTimestamp", "2024-01-15T10:30:00", Date.class);
+
+        assertThatThrownBy(() -> response.getValueAsDate("NewOther"))
+                .isInstanceOf(NoSuchFieldException.class);
+    }
+
+    @Test
+    void getValueAsUUID_throwsClassCastException_forInvalidValue() throws Exception {
+        Response response = typedResponse("NewDeviceId", "not-a-uuid", UUID.class);
+
+        assertThatThrownBy(() -> response.getValueAsUUID("NewDeviceId"))
+                .isInstanceOf(ClassCastException.class)
+                .hasMessageStartingWith("NewDeviceId");
+    }
+
+    @Test
+    void getValueAsUUID_throwsClassCastException_whenWrongType() throws Exception {
+        Response response = typedResponse("NewDeviceId", UUID.randomUUID().toString(), String.class);
+
+        assertThatThrownBy(() -> response.getValueAsUUID("NewDeviceId"))
+                .isInstanceOf(ClassCastException.class);
+    }
+
+    @Test
+    void getValueAsUUID_throwsNoSuchFieldException_whenMissing() throws Exception {
+        Response response = typedResponse("NewDeviceId", UUID.randomUUID().toString(), UUID.class);
+
+        assertThatThrownBy(() -> response.getValueAsUUID("NewOther"))
+                .isInstanceOf(NoSuchFieldException.class);
     }
 }
