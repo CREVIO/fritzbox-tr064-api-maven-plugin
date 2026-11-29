@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<scpd xmlns="urn:schemas-upnp-org:service-1-0" xmlns:d="urn:dslforum-org:service-1-0">
+  <d:specVersion>
+    <d:major>1</d:major>
+    <d:minor>0</d:minor>
+  </d:specVersion>
+  <d:actionList>
+    <d:action>
+      <d:name>GetStatus</d:name>
+      <d:argumentList>
+        <d:argument>
+          <d:name>NewStatus</d:name>
+          <d:direction>out</d:direction>
+          <d:relatedStateVariable>Status</d:relatedStateVariable>
+        </d:argument>
+      </d:argumentList>
+    </d:action>
+  </d:actionList>
+  <d:serviceStateTable>
+    <d:stateVariable>
+      <d:name>Status</d:name>
+      <d:dataType>string</d:dataType>
+    </d:stateVariable>
+  </d:serviceStateTable>
+</scpd>

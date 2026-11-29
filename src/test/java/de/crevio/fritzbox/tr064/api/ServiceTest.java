@@ -97,4 +97,18 @@ class ServiceTest {
 
         assertThat(service.toString()).isEqualTo("urn:dslforum-org:service:DeviceConfig:1");
     }
+
+    @Test
+    void fallsBackToLegacyScpdFormat() throws IOException, JAXBException {
+        wm.stubFor(get(urlEqualTo("/deviceconfigSCPD.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/xml")
+                        .withBody(loadFixture("fixtures/legacySCPD.xml"))));
+
+        Service service = new Service(buildDeviceConfigServiceType(), connection);
+
+        assertThat(service.getActions()).containsOnlyKeys("GetStatus");
+        assertThat(service.getAction("GetStatus").isOut("NewStatus")).isTrue();
+    }
 }
