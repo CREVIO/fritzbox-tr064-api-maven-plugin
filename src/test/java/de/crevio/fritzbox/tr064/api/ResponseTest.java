@@ -267,6 +267,11 @@ class ResponseTest {
     }
 
     @Test
+    void getValueAsInteger_ignoresSurroundingWhitespace() throws Exception {
+        assertThat(typedResponse("NewCount", " 5\n", Integer.class).getValueAsInteger("NewCount")).isEqualTo(5);
+    }
+
+    @Test
     void getValueAsLong_throwsClassCastException_forNonNumericValue() throws Exception {
         Response response = typedResponse("NewBytes64", "n/a", String.class);
 

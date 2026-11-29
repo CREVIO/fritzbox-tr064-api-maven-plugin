@@ -3,6 +3,7 @@ package de.crevio.fritzbox.tr064.api;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import de.crevio.fritzbox.tr064.api.beans.ServiceType;
 import jakarta.xml.bind.JAXBException;
+import jakarta.xml.bind.UnmarshalException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -97,6 +98,19 @@ class ServiceTest {
         Service service = new Service(buildDeviceConfigServiceType(), connection);
 
         assertThat(service.toString()).isEqualTo("urn:dslforum-org:service:DeviceConfig:1");
+    }
+
+    @Test
+    void rejectsDocumentsWithUnexpectedRootElement() {
+        wm.stubFor(get(urlEqualTo("/deviceconfigSCPD.xml"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withBody(loadFixture("fixtures/tr64desc.xml"))));
+
+        assertThatThrownBy(() -> new Service(buildDeviceConfigServiceType(), connection))
+                .isInstanceOf(UnmarshalException.class)
+                .hasMessageContaining("scpd")
+                .hasMessageContaining("root");
     }
 
     @Test
