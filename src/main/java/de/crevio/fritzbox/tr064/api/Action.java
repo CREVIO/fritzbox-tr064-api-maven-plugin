@@ -99,8 +99,9 @@ public class Action {
     public String toString() {
         String ret = getName() + ":";
         for (String argument : argumentOut.keySet()) {
+            Type type = stateToType.get(argumentState.get(argument));
             ret += " " + argument + (argumentOut.get(argument) ? " out" : " in") + " "
-                    + stateToType.get(argumentState.get(argument)).getTypeName();
+                    + (type != null ? type.getTypeName() : "unknown");
         }
 
         return ret;
